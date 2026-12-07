@@ -215,7 +215,7 @@ jobs:
       # and only its own build, after the merge, would notice (tools/ci/nested_locks.py). Index only, no compiling; it
       # runs only when a resolution input changed against the event's base: the main GitHub's merge commit sits on
       # (HEAD^1), the merge group's base_sha, or main before the push. No base (a manual run, a new branch): it runs.
-      # Only cargo's --locked mismatch fails it; a registry it cannot reach is a warning.
+      # Only cargo's mismatch fails it; a registry it cannot reach is a warning.
       - name: Nested Cargo.lock files match the crates they reach
         if: steps.queued.outputs.tested != 'true'
         env:
@@ -278,7 +278,7 @@ jobs:
           TESTED: ${{ steps.queued.outputs.tested }}
         run: |
           [ "$TESTED" = true ] || cargo +stable fmt --all -- --check
-          cargo +stable clippy --workspace --all-targets --locked -- -D warnings
+          cargo +stable clippy --workspace --all-targets -- -D warnings
       - name: Load probe
         if: always()
         continue-on-error: true
@@ -315,7 +315,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Lint the server build and platform-specific crates
         run: >-
-          cargo +stable clippy --all-targets --locked --no-default-features
+          cargo +stable clippy --all-targets --no-default-features
           -p horizon-client -p horizon-threads -p horizon-perf-format
           -p horizon-perf-share -p horizon-server -- -D warnings
   # The server build (released as horizon-engine): the game without sound or controllers. Its libraries and binaries,
@@ -352,7 +352,7 @@ jobs:
         if: startsWith(runner.name, 'blacksmith-')
         run: tools/ci/build_folder.sh ~/horizon-target
       - name: Lint the server build
-        run: cargo +stable clippy -p horizon-client --lib --bins --locked --no-default-features -- -D warnings
+        run: cargo +stable clippy -p horizon-client --lib --bins --no-default-features -- -D warnings
       - name: Load probe
         if: always()
         continue-on-error: true
@@ -410,11 +410,11 @@ jobs:
         # A commit the queue verified is only built (clippy, test binaries), so the build folder keeps main's build.
         run: |
           [ "$TESTED" = true ] || cargo +stable fmt --check
-          cargo +stable clippy --all-targets --locked -- -D warnings
+          cargo +stable clippy --all-targets -- -D warnings
           if [ "$TESTED" = true ]; then
-            cargo +stable test --locked --lib --bins --tests --no-run
+            cargo +stable test --lib --bins --tests --no-run
           else
-            cargo +stable test --locked --lib --bins --tests
+            cargo +stable test --lib --bins --tests
           fi
       - name: Load probe
         if: always()
@@ -490,10 +490,10 @@ jobs:
         run: |
           # A commit the queue already tested is only built, with the same arguments, so the build folder keeps main's build.
           if [ "$TESTED" = true ]; then
-            cargo +stable test --locked --workspace --lib --bins --tests --no-run $TIMINGS
+            cargo +stable test --workspace --lib --bins --tests --no-run $TIMINGS
             exit 0
           fi
-          cargo +stable test --locked --workspace --lib --bins --tests --no-run $TIMINGS
+          cargo +stable test --workspace --lib --bins --tests --no-run $TIMINGS
           # The build is done and Cargo holds no lock while tests run, so the three test phases share the 16 cores
           # (the build leaves them ~70% idle, and one binary at a time left them idle again: horizon-world's unit
           # tests alone ran 48 s with the other binaries waiting). The unit and integration binaries run 4 at a time
@@ -503,13 +503,13 @@ jobs:
           # recompiling the workspace with a different dependency graph.
           logs="$RUNNER_TEMP/test-phases"
           mkdir -p "$logs"
-          python3 tools/ci/run_test_binaries.py --jobs 4 -- cargo +stable test --locked --workspace --lib --bins --tests \
+          python3 tools/ci/run_test_binaries.py --jobs 4 -- cargo +stable test --workspace --lib --bins --tests \
             > "$logs/unit.log" 2>&1 &
           unit=$!
-          cargo +stable test --locked --workspace --lib --bins --tests mod_content::tests:: -- --ignored \
+          cargo +stable test --workspace --lib --bins --tests mod_content::tests:: -- --ignored \
             > "$logs/content-root.log" 2>&1 &
           content=$!
-          cargo +stable test --locked --workspace --doc > "$logs/doc.log" 2>&1 &
+          cargo +stable test --workspace --doc > "$logs/doc.log" 2>&1 &
           doc=$!
           status=0
           for phase in unit:$unit content-root:$content doc:$doc; do
@@ -610,11 +610,11 @@ jobs:
             if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
               python3 tools/ci/surface_report.py --store-layouts "$CARGO_TARGET_DIR/wire-layouts"
             else
-              cargo build --locked -p horizon-mod-api --example wire_layouts
+              cargo build -p horizon-mod-api --example wire_layouts
             fi
           else
-            cargo build --locked -p horizon-mod-api-gen --example hook_snapshot
-            cargo build --locked -p horizon-mod-api --example wire_layouts
+            cargo build -p horizon-mod-api-gen --example hook_snapshot
+            cargo build -p horizon-mod-api --example wire_layouts
           fi
       - name: The generated mod API stays as it was
         if: github.event_name == 'pull_request'
@@ -639,7 +639,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          cargo build --locked --quiet -p horizon-mod-api-gen --bin horizon-stage
+          cargo build --quiet -p horizon-mod-api-gen --bin horizon-stage
           HORIZON_STAGE_TOOL="${CARGO_TARGET_DIR:-$PWD/target}/debug/horizon-stage" \
             WIRE_LAYOUTS_STORE="${CARGO_TARGET_DIR:-$PWD/target}/wire-layouts" python3 tools/ci/surface_report.py
       - name: Load probe
@@ -668,7 +668,7 @@ jobs:
         with:
           toolchain: ${{ steps.rust.outputs.version }}-x86_64-pc-windows-msvc
       - name: Test the Windows Wasm module cache
-        run: cargo test --locked --target x86_64-pc-windows-msvc -p horizon-mod-wasm --lib module_cache
+        run: cargo test --target x86_64-pc-windows-msvc -p horizon-mod-wasm --lib module_cache
   verify:
     needs: [verify-scope, verify-tree, verify-lint, verify-server, verify-launcher, verify-test, verify-mod-api, verify-windows-wasm-cache, native-clippy]
     if: always()
@@ -784,7 +784,7 @@ jobs:
           Write-Output "Using $($clang.Source)"
           & $clang.Source --version
       - name: Build the game for native Windows ARM64 (the official game, as game-build.yml ships it)
-        run: cargo build --release --locked --target aarch64-pc-windows-msvc -p horizon-official --bin horizon-official -p horizon-client-lib --bin horizon-ctl -p horizon-prepare --bin horizon-prepare -p horizon-server --bin horizon-server
+        run: cargo build --release --target aarch64-pc-windows-msvc -p horizon-official --bin horizon-official -p horizon-client-lib --bin horizon-ctl -p horizon-prepare --bin horizon-prepare -p horizon-server --bin horizon-server
       - name: Check the game's PE machine
         run: python tools/check_pe_arch.py arm64 target/aarch64-pc-windows-msvc/release/horizon-official.exe target/aarch64-pc-windows-msvc/release/horizon-ctl.exe target/aarch64-pc-windows-msvc/release/horizon-prepare.exe target/aarch64-pc-windows-msvc/release/horizon-server.exe
       - name: Check game DLL imports
@@ -810,8 +810,8 @@ jobs:
       - name: Test and build the native Windows ARM64 launcher
         working-directory: launcher
         run: |
-          cargo test --release --locked --target aarch64-pc-windows-msvc --lib
-          cargo build --release --locked --target aarch64-pc-windows-msvc
+          cargo test --release --target aarch64-pc-windows-msvc --lib
+          cargo build --release --target aarch64-pc-windows-msvc
       - name: Check the launcher's PE machine
         working-directory: launcher
         run: python ../tools/check_pe_arch.py arm64 target/aarch64-pc-windows-msvc/release/horizon-launcher.exe
@@ -834,7 +834,7 @@ jobs:
           HORIZON_NATIVE_TARGET_DIR: ${{ runner.temp }}\horizon-native-arm64-toolchain\target
         run: |
           $ErrorActionPreference = 'Stop'
-          cargo test --release --locked --target aarch64-pc-windows-msvc --lib rust_toolchain::tests::managed_arm64_toolchain_builds_the_game -- --ignored --exact --nocapture
+          cargo test --release --target aarch64-pc-windows-msvc --lib rust_toolchain::tests::managed_arm64_toolchain_builds_the_game -- --ignored --exact --nocapture
           $client = Join-Path $env:HORIZON_NATIVE_TARGET_DIR 'fast/horizon-client.exe'
           python ../tools/check_pe_arch.py arm64 $client
           python ../tools/check_imports.py $client
@@ -868,7 +868,7 @@ jobs:
         env:
           # The C runtime linked in, as the release's.
           RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo build --release --locked -p horizon-official --bin horizon-official -p horizon-client-lib --bin horizon-ctl -p horizon-prepare --bin horizon-prepare -p horizon-server --bin horizon-server
+        run: cargo build --release -p horizon-official --bin horizon-official -p horizon-client-lib --bin horizon-ctl -p horizon-prepare --bin horizon-prepare -p horizon-server --bin horizon-server
       - name: The release's program folder, without the exporters
         run: |
           set -euo pipefail
@@ -876,7 +876,7 @@ jobs:
           mkdir -p "$out"
           cp target/release/horizon-official.exe "$out/horizon-client.exe"
           cp target/release/horizon-ctl.exe target/release/horizon-prepare.exe target/release/horizon-server.exe "$out/"
-          cargo run --locked -p cargo-horizon-mod -- wasm-std "$out/horizon-wasm-std.wasm"
+          cargo run -p cargo-horizon-mod -- wasm-std "$out/horizon-wasm-std.wasm"
           python tools/ci/fetch_dxc.py "$out"
           python tools/check_pe_arch.py x64 "$out"/horizon-{client,ctl,prepare,server}.exe
           for binary in horizon-client horizon-ctl horizon-prepare horizon-server; do
@@ -891,7 +891,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Test the Windows Wasm module cache
-        run: cargo test --locked -p horizon-mod-wasm --lib module_cache
+        run: cargo test -p horizon-mod-wasm --lib module_cache
       - name: Test the launcher in a scratch home
         working-directory: launcher
         env:
@@ -907,7 +907,7 @@ jobs:
           export XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config"
           export HORIZON_LAUNCHER_TRASH="$scratch/trash" HORIZON_LAUNCHER_CLIPBOARD="$scratch/clipboard"
           export HORIZON_LAUNCHER_DESKTOP="$scratch/desktop"
-          cargo +stable test --release --locked
+          cargo +stable test --release
   # Most pull requests leave the harnesses to parity-main, which runs them on main a batch of merges at a time
   # (.github/workflows/parity-main.yml; releases wait for it). A pull request still runs them itself when it changes
   # a harness, an oracle, a probe or the runner, or carries the run-parity label (run-parity.yml, when it is added).

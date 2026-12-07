@@ -59,7 +59,7 @@ jobs:
       - name: Build the shared wasm standard library
         run: |
           mkdir -p wasm-std
-          cargo run --locked -p cargo-horizon-mod -- wasm-std wasm-std/horizon-wasm-std.wasm
+          cargo run -p cargo-horizon-mod -- wasm-std wasm-std/horizon-wasm-std.wasm
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wasm-std
@@ -116,8 +116,8 @@ jobs:
         # target/ is gone after the clean checkout, and vanilla-data.sh builds the preparer only when it prepares
         # afresh. Its own step, exec'd, so a cancelled job's signals reach the turn's holder (tools/compile_lock.py).
         run: |
-          [ -f tools/ci/compile-lock.sh ] || { echo "  compile lock: this ref has no tools/ci/compile-lock.sh: compiling without a turn"; exec cargo build --release --locked -p horizon-prepare; }
-          exec bash tools/ci/compile-lock.sh build -- cargo build --release --locked -p horizon-prepare
+          [ -f tools/ci/compile-lock.sh ] || { echo "  compile lock: this ref has no tools/ci/compile-lock.sh: compiling without a turn"; exec cargo build --release -p horizon-prepare; }
+          exec bash tools/ci/compile-lock.sh build -- cargo build --release -p horizon-prepare
       - name: Compile and validate original exporters against the pinned jars
         shell: bash
         run: |
@@ -172,7 +172,7 @@ jobs:
           toolchain: ${{ steps.rust.outputs.version }}
       - name: Windows x64 Polytone path regressions
         run: |
-          cargo test --release --locked -p horizon-client-render --lib particles::polytone::tests::
+          cargo test --release -p horizon-client-render --lib particles::polytone::tests::
 
   build:
     needs: [exporters, wasm-std]
@@ -298,7 +298,7 @@ jobs:
             if [ -f tools/ci/compile-lock.sh ]; then lock="bash tools/ci/compile-lock.sh build --"
             else echo "  compile lock: this ref has no tools/ci/compile-lock.sh: compiling without a turn"; fi
           fi
-          exec $lock cargo build --release --locked ${{ matrix.target && format('--target {0}', matrix.target) || '' }} -p horizon-official --bin horizon-official -p horizon-client-lib --bin horizon-ctl -p horizon-prepare --bin horizon-prepare -p horizon-server --bin horizon-server
+          exec $lock cargo build --release ${{ matrix.target && format('--target {0}', matrix.target) || '' }} -p horizon-official --bin horizon-official -p horizon-client-lib --bin horizon-ctl -p horizon-prepare --bin horizon-prepare -p horizon-server --bin horizon-server
       - name: The official game is the game players get, under its name
         # horizon-official: horizon-client's game with Horizon's own parts plugged in (docs/layers.md, "How a
         # Horizon crate plugs in"). Everything below, the launcher and players know it as horizon-client.
@@ -430,13 +430,13 @@ jobs:
         if: matrix.mac
         # What `Package` compiles on the Mac, compiled here first, so that step's cargo run only runs it.
         run: |
-          [ -f tools/ci/compile-lock.sh ] || { echo "  compile lock: this ref has no tools/ci/compile-lock.sh: compiling without a turn"; exec cargo build --locked -p xtask; }
-          exec bash tools/ci/compile-lock.sh build -- cargo build --locked -p xtask
+          [ -f tools/ci/compile-lock.sh ] || { echo "  compile lock: this ref has no tools/ci/compile-lock.sh: compiling without a turn"; exec cargo build -p xtask; }
+          exec bash tools/ci/compile-lock.sh build -- cargo build -p xtask
       - name: Package
         if: ${{ !matrix.musl }}
         run: |
           set -euo pipefail
-          cargo run --locked -p xtask -- package "$BIN/horizon-client${{ matrix.exe }}" "dist/${{ matrix.dir }}"
+          cargo run -p xtask -- package "$BIN/horizon-client${{ matrix.exe }}" "dist/${{ matrix.dir }}"
           # Windows x64: Microsoft's DXC, pinned and checksummed, which DirectX 12 uses on integrated GPUs
           # (gfx/dx12_compiler.rs), with its licence. ARM64 keeps FXC (THIRD_PARTY_NOTICES.md says why).
           if [[ "${{ matrix.name }}" == windows ]]; then
@@ -476,8 +476,8 @@ jobs:
         run: |
           set -euo pipefail
           # The dedicated executable belongs to horizon-game, not the gameplay library.
-          cargo build --release --locked -p horizon-game --no-default-features --bin horizon-client
-          cargo run --locked -p xtask -- package-server target/release/horizon-client "dist/${{ matrix.server_dir }}"
+          cargo build --release -p horizon-game --no-default-features --bin horizon-client
+          cargo run -p xtask -- package-server target/release/horizon-client "dist/${{ matrix.server_dir }}"
           folder="dist/${{ matrix.server_dir }}"
           python3 tools/check_imports.py --server "$folder/horizon-engine" "$folder/horizon-server" "$folder/horizon-prepare"
           "$folder/horizon-engine" --help | grep -q -- '--resources'

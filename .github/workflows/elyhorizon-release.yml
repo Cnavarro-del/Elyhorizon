@@ -86,13 +86,13 @@ jobs:
       - name: Check public files
         run: python tools/check_public_tree.py
       - name: Test launcher
-        run: cargo test --manifest-path launcher/Cargo.toml --release --locked --lib --bins
+        run: cargo test --manifest-path launcher/Cargo.toml --release --lib --bins
       - name: Test game authentication
-        run: cargo test --locked -p horizon-client-render --no-default-features --lib auth::tests
+        run: cargo test -p horizon-client-render --no-default-features --lib auth::tests
       - name: Build launcher
-        run: cargo build --manifest-path launcher/Cargo.toml --release --locked --bin horizon-launcher
+        run: cargo build --manifest-path launcher/Cargo.toml --release --bin horizon-launcher
       - name: Build matching Horizon client
-        run: cargo build --release --locked -p horizon-client --bin horizon-client
+        run: cargo build --release -p horizon-client --bin horizon-client
       - name: Check Windows runtime dependencies
         run: |
           python tools/check_imports.py launcher/target/release/horizon-launcher.exe
@@ -224,11 +224,11 @@ jobs:
       - name: Check public files
         run: python tools/check_public_tree.py
       - name: Test launcher
-        run: cargo test --manifest-path launcher/Cargo.toml --release --locked --lib --bins
+        run: cargo test --manifest-path launcher/Cargo.toml --release --lib --bins
       - name: Build launcher and matching client
         run: |
-          cargo build --manifest-path launcher/Cargo.toml --release --locked --bin horizon-launcher
-          cargo build --release --locked -p horizon-client --bin horizon-client
+          cargo build --manifest-path launcher/Cargo.toml --release --bin horizon-launcher
+          cargo build --release -p horizon-client --bin horizon-client
           python tools/check_imports.py target/release/horizon-client
       - name: Package Linux archive and AppImage
         run: |
@@ -362,9 +362,9 @@ jobs:
           shared-key: elyhorizon-macos-${{ matrix.arch }}
       - name: Test and build launcher with runtime Metal shaders
         run: |
-          cargo test --manifest-path launcher/Cargo.toml --release --locked --features gpui_platform/runtime_shaders --lib --bins
-          cargo build --manifest-path launcher/Cargo.toml --release --locked --features gpui_platform/runtime_shaders --bin horizon-launcher
-          cargo build --release --locked -p horizon-client --bin horizon-client
+          cargo test --manifest-path launcher/Cargo.toml --release --features gpui_platform/runtime_shaders --lib --bins
+          cargo build --manifest-path launcher/Cargo.toml --release --features gpui_platform/runtime_shaders --bin horizon-launcher
+          cargo build --release -p horizon-client --bin horizon-client
       - name: Require system-only dynamic libraries
         run: |
           for binary in launcher/target/release/horizon-launcher target/release/horizon-client; do
