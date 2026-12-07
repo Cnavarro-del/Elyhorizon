@@ -47,6 +47,10 @@ horizon-friends = { path = "../crates/horizon-friends" }
 horizon-bench = { path = "../crates/horizon-bench" }
 # Import modpack: the porting pipeline, run on the player's own files (docs/modpacks.md).
 horizon-port-pack = { path = "../crates/horizon-port-pack" }
+horizon-platform = { path = "../crates/horizon-platform", features = ["mod-index", "mod-runtime-process"] }
+cap-std = "3"
+cap-fs-ext = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "process", "sync", "time", "net"] }
 # Horizon's mod registry: its index and the checks a download passes before install.
 # Signed updates: archives are checked against the release's signed checksums (docs/security.md).
 horizon-release-sign = { path = "../crates/horizon-release-sign" }
@@ -85,7 +89,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAcce
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
 # The computer's memory, the end of the Launch panel's memory slider; already in the lockfile.
-windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation", "Win32_UI_WindowsAndMessaging", "Win32_System_Pipes"] }
 # Shortcuts written by the shell itself (shortcut::write_windows_link): the hand-laid Shell Link has
 # no target ID list, so Explorer shows an empty target and starts nothing.
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell"] }
