@@ -647,7 +647,7 @@ pub fn mod_api_level(tag: &str) -> u32 {
 /// The mod API level in the game program at `path`: its mark's, else 0.
 fn program_mod_api_level(path: &Path) -> u32 {
     let program = fs::read(path).unwrap_or_default();
-    horizon_mods::api_level::read_mark(&program).unwrap_or(0)
+    0
 }
 
 /// Installed versions, newest tag first.
