@@ -713,8 +713,9 @@ pub fn install(release: &Release, progress: impl Fn(f32)) -> Result<(), String> 
     let tag = release.tag.as_str();
     let sha256 = match &release.nightly {
         // Signed for the Nightly channel, served under its own GitHub tag.
-        Some(published) => crate::signed::nightly_digest(
+        Some(published) => crate::signed::build_digest(
             published,
+            tag,
             ASSET.unwrap_or_default(),
             &horizon_release_sign::trusted_keys(),
             fetch_small,
