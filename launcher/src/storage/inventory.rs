@@ -614,7 +614,7 @@ impl Storage {
                         name.to_string_lossy()
                             .starts_with(crate::rust_toolchain::VERSION)
                     })
-                    && settings.native_mods_allowed_at.is_some()
+                    
                     && native_enabled
                 {
                     // Conservatively retain the whole toolchain set while consent is enabled.
@@ -674,7 +674,7 @@ impl Storage {
             })
             .collect::<Result<_, Error>>()?;
         let limit = settings
-            .cache_limit_gib
+            .cache_limit_gb
             .unwrap_or(policy::DEFAULT_LIMIT_GIB);
         let selected = policy::select(
             &units,

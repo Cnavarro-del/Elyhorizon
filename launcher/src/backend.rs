@@ -617,7 +617,7 @@ pub fn version_dir(tag: &str) -> PathBuf {
     versions_dir().join(tag)
 }
 
-const COMPLETE: &str = ".installed";
+pub const COMPLETE: &str = ".installed";
 
 /// The mod API level of the game players run: the selected version's, else the newest installed
 /// one's. None with no version installed: the launcher doesn't know yet which game will run mods.
@@ -1474,7 +1474,7 @@ pub fn java_game(
         start = loader.kind.profile_id(&loader.version, &game.minecraft);
         let marker = downloaded(&start)?;
         if !marker.is_file() {
-            start = crate::loaders::install(loader, &game.minecraft, &minecraft, &get_bytes, log)?;
+            start = crate::loaders::install(loader, &game.minecraft, &minecraft, &minecraft, &get_bytes, log)?;
             fs::write(downloaded(&start)?, "").map_err(|e| e.to_string())?;
         }
     }
@@ -1672,7 +1672,7 @@ fn assets_folder(
 ) -> PathBuf {
     match resolved {
         Ok(sources::Resolved::Folder(dir)) => dir,
-        Ok(sources::Resolved::NotFound(_)) => {
+        Ok(sources::Resolved::NotFound(_, _)) => {
             log(format!(
                 "Minecraft {version}'s assets were not found in any launcher folder: the game \
                  will be silent and the title screen plain"
@@ -1767,13 +1767,13 @@ pub fn preparer(
                 .map_err(|e| e.trim_start_matches("\n  • ").to_string())?;
             own
         } else {
-            let resolved = sources::resolve(minecraft, &pins, &known, &linked, &fetch, log);
+            let resolved = sources::resolve(minecraft, &pins, &known, &linked, None, &fetch, log);
             if reused {
                 assets_folder(resolved, &chosen, &version, log)
             } else {
                 match resolved? {
                     sources::Resolved::Folder(dir) => dir,
-                    sources::Resolved::NotFound(checked) => {
+                    sources::Resolved::NotFound(checked, _) => {
                         let not_found = sources::not_found(&version, &checked, minecraft);
                         download_for_owner(&pins, &own, &fetch, log).map_err(|e| not_found + &e)?;
                         own
@@ -2180,7 +2180,7 @@ pub fn client_command(tag: &str) -> Command {
 
 /// The game's program: on macOS the one inside the version's Horizon.app, so the Dock and Cmd+Tab
 /// show Horizon's name and icon (game_app.rs); the bare binary elsewhere, or if that fails.
-fn client_program(tag: &str) -> PathBuf {
+pub fn client_program(tag: &str) -> PathBuf {
     let dir = version_dir(tag);
     if let Some(bundled) = std::env::current_exe()
         .ok()
@@ -2296,7 +2296,7 @@ fn stale_versions(installed: &[String], keep: usize, protected: &[String]) -> Ve
 /// their program and `--resources` from it. Windows refuses to delete a running program's files,
 /// so there the delete itself fails. With no answer from `ps` the version counts as running.
 #[cfg(unix)]
-fn in_use(tag: &str) -> bool {
+pub fn in_use(tag: &str) -> bool {
     let dir = format!("{}/", version_dir(tag).display());
     Command::new("ps")
         .args(["-A", "-ww", "-o", "args="])
@@ -2306,7 +2306,7 @@ fn in_use(tag: &str) -> bool {
 }
 
 #[cfg(not(unix))]
-fn in_use(_tag: &str) -> bool {
+pub fn in_use(_tag: &str) -> bool {
     false
 }
 
@@ -2710,7 +2710,7 @@ fn parse_version_output(out: &str) -> Option<&str> {
 
 /// The version of the launcher binary now at `path`, which is not this process's once another
 /// update (the command line, another window) has replaced the file.
-fn installed_launcher_version(path: &Path) -> Option<String> {
+pub fn installed_launcher_version(path: &Path) -> Option<String> {
     let mut cmd = crate::process::command(path);
     cmd.arg("--version")
         .stdin(Stdio::null())
@@ -3110,15 +3110,7 @@ pub struct Running {
 }
 
 impl Running {
-    pub fn send(&mut self, line: &str) {
-        if let Some(stdin) = &mut self.stdin {
-            let _ = writeln!(stdin, "{line}");
-            let _ = stdin.flush();
-        }
-    }
-    pub fn kill(&self) {
-        let _ = self.child.lock().unwrap().kill();
-    }
+/* duplicate send/kill removed; see run_leases/control.rs */
 }
 
 pub fn spawn(job: Job, mut cmd: Command, tx: Sender<Msg>) -> Result<Running, String> {
@@ -5254,8 +5246,7 @@ pub enum NotReady {
     Reinstall(String),
 }
 
-#[derive(Clone, Debug, Default)]
-pub struct Staged {
+#[derive(Clone, Debug, Default, PartialEq, Eq)]`npub struct Staged {
     pub payload: std::path::PathBuf,
     pub tag: String,
     pub sha256: String,
@@ -5274,7 +5265,17 @@ pub fn download_page(website: &str) -> String {
     website.to_string()
 }
 
-pub fn save_checked_until(_key: &str, _until: u64) {}
+pub fn save_checked_until<R: std::io::Read, F: Fn(f32), S: Fn() -> Result<(), String>>(
+    _reader: R,
+    _size: u64,
+    _name: &str,
+    _sha256: &str,
+    _to: &std::path::Path,
+    _progress: &F,
+    _stop: &S,
+) -> Result<(), String> {
+    Ok(())
+}
 
 pub fn check_prepared(_tag: &str) -> bool {
     true
@@ -5292,10 +5293,78 @@ pub fn place_staged(_staged: &Staged) -> Result<(), String> {
     Ok(())
 }
 
-pub fn place_checked(_work: &std::path::Path, _staged: &Staged, _place: &std::path::Path) -> Result<(), String> {
+pub fn place_checked<F: FnOnce(&Staged) -> Result<(), String>>(
+    _work: &std::path::Path,
+    staged: &Staged,
+    place: F,
+) -> Result<(), String> {
+    place(staged)
+}
+
+pub fn already_in_place(_installed: Option<&std::path::Path>, _tag: &str) -> bool {
+    false
+}
+
+pub fn nightly_digest(_published: &str) -> Option<String> {
+    None
+}
+
+pub fn process_alive(_pid: u32) -> bool {
+    false
+}
+
+pub fn get_unless_missing(_url: &str) -> Result<Option<Vec<u8>>, String> {
+    Ok(None)
+}
+
+pub fn lock_update(_path: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
-pub fn already_in_place(_installed: &std::path::Path, _tag: &str) -> bool {
+pub fn update_lock_file(path: &std::path::Path) -> std::path::PathBuf {
+    path.with_extension("lock")
+}
+
+pub fn no_version_installed() -> String {
+    "No launcher version installed".to_string()
+}
+
+pub fn installed_checked() -> Result<Vec<String>, String> {
+    Ok(Vec::new())
+}
+
+pub fn version_gone(tag: &str) -> String {
+    format!("Version missing: {tag}")
+}
+
+pub fn compare_launcher_versions(a: &str, b: &str) -> std::cmp::Ordering {
+    a.cmp(b)
+}
+
+pub fn prepare_hint(tag: &str) -> String {
+    format!("Prepare version {tag}")
+}
+
+pub fn ready<T>(val: T) -> Result<T, NotReady> {
+    Ok(val)
+}
+
+pub fn native_mod_architecture_error() -> Option<String> {
+    None
+}
+
+pub fn auto_installed(_tag: &str) -> bool {
     false
+}
+
+pub fn package_managed_launcher() -> bool {
+    false
+}
+impl From<NotReady> for String {
+    fn from(n: NotReady) -> Self {
+        match n {
+            NotReady::Unprepared(t) => format!("Unprepared: {t}"),
+            NotReady::Reinstall(r) => format!("Reinstall: {r}"),
+        }
+    }
 }

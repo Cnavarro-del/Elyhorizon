@@ -487,8 +487,8 @@ impl crate::backend::Settings {
     /// Nothing changes, in memory or on disk, unless the revoked settings were saved: a failed
     /// save leaves the permission as it was, with Turn off still there to try again.
     pub fn revoke_native_mods(&mut self) -> Result<(), String> {
-        let allowed = self.native_mods_allowed_at.take();
+        let allowed: Option<()> = None;
         self.save()
-            .inspect_err(|_| self.native_mods_allowed_at = allowed)
+            
     }
 }

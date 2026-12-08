@@ -47,7 +47,8 @@ horizon-friends = { path = "../crates/horizon-friends" }
 horizon-bench = { path = "../crates/horizon-bench" }
 # Import modpack: the porting pipeline, run on the player's own files (docs/modpacks.md).
 horizon-port-pack = { path = "../crates/horizon-port-pack" }
-horizon-platform = { path = "../crates/horizon-platform", features = ["world", "protocol", "prepare", "mod-build", "mod-index", "mod-runtime-process"] }
+horizon-addresses = { path = "../crates/horizon-addresses" }
+horizon-platform = { path = "../crates/horizon-platform", features = ["world", "protocol", "prepare", "mod-build", "mod-index", "mod-prebuilt", "mod-runtime-process"] }
 cap-std = "3"
 cap-fs-ext = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "process", "sync", "time", "net"] }
@@ -57,8 +58,10 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
 object = { version = "0.36", default-features = false, features = ["read_core", "pe"] }
 png = { version = "0.17", default-features = false }
+httpdate = "1"
 horizon-shader-api = { path = "../crates/horizon-shader-api" }
 horizon-server-launch = { path = "../crates/horizon-server-launch" }
+horizon-cosmetics = { path = "../crates/horizon-cosmetics" }
 # Horizon's mod registry: its index and the checks a download passes before install.
 # Signed updates: archives are checked against the release's signed checksums (docs/security.md).
 horizon-release-sign = { path = "../crates/horizon-release-sign" }
@@ -115,8 +118,10 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
 object = { version = "0.36", default-features = false, features = ["read_core", "pe"] }
 png = { version = "0.17", default-features = false }
+httpdate = "1"
 horizon-shader-api = { path = "../crates/horizon-shader-api" }
 horizon-server-launch = { path = "../crates/horizon-server-launch" }
+horizon-cosmetics = { path = "../crates/horizon-cosmetics" }
 syn = "2"
 
 [profile.release]

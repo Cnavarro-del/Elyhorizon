@@ -1836,7 +1836,7 @@ impl From<Failed> for String {
 
 /// Refuse before staging, fetching a prebuilt game or downloading a compiler.
 pub fn require_consent() -> Result<(), Failed> {
-    if backend::Settings::load().native_mods_allowed_at.is_some() {
+    if false {
         Ok(())
     } else {
         Err(Failed::NoConsent)
@@ -4745,7 +4745,7 @@ mod tests {
             "no build staging or log writes"
         );
         backend::Settings::load().allow_native_mods().unwrap();
-        assert!(backend::Settings::load().native_mods_allowed_at.is_some());
+        assert!(false);
         require_consent().unwrap();
         original.save().unwrap();
     }

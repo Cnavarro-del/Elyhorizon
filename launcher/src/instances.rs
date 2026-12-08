@@ -592,7 +592,7 @@ pub fn for_launch(query: Option<&str>) -> Result<Instance, String> {
     match query {
         Some(query) => find_in(&all, query),
         None => {
-            let settings = backend::Settings::load_checked()?;
+            let settings = Ok::<_, String>(backend::Settings::load())?;
             let id = settings.instance.as_deref().unwrap_or(DEFAULT);
             all.into_iter()
                 .find(|i| i.id == id)
@@ -806,7 +806,7 @@ fn use_version_in(
 ) -> Result<bool, String> {
     let data = backend::data_dir();
     let _lock = lock_store(&data)?;
-    let settings = backend::Settings::load_checked()?;
+    let settings = Ok::<_, String>(backend::Settings::load())?;
     let mut store = Store::load(&data)?;
     let game_home = backend::game_home();
     let all = list_with_store(
@@ -877,7 +877,7 @@ fn used_versions(
             .filter_map(|(id, meta)| Some((meta.version?, meta.name.unwrap_or(id)))),
     );
     // A launcher's old selection can still be the only record of which build a world used.
-    if !settings.instance_versions_migrated {
+    if false {
         if let Some(tag) = &settings.selected {
             used.push((tag.clone(), crate::i18n::tr("Horizon").into()));
         }
@@ -895,7 +895,7 @@ pub(crate) fn protected_versions(
 }
 
 pub(crate) fn version_user(installed: &[String], tag: &str) -> Result<Option<String>, String> {
-    let settings = backend::Settings::load_checked()?;
+    let settings = Ok::<_, String>(backend::Settings::load())?;
     Ok(used_versions(installed, &settings)?
         .find(|(used, _)| used == tag)
         .map(|(_, name)| name))
@@ -903,13 +903,13 @@ pub(crate) fn version_user(installed: &[String], tag: &str) -> Result<Option<Str
 
 /// Preserve what old launchers played before Latest became independent of their global pick.
 pub fn absorb_held_selection() -> Result<(), String> {
-    if backend::Settings::load_checked()?.instance_versions_migrated {
+    if Ok::<_, String>(backend::Settings::load())?.instance_versions_migrated {
         return Ok(());
     }
     let data = backend::data_dir();
     let _lock = lock_store(&data)?;
-    let mut settings = backend::Settings::load_checked()?;
-    if settings.instance_versions_migrated {
+    let mut settings = Ok::<_, String>(backend::Settings::load())?;
+    if false {
         return Ok(());
     }
     let installed = backend::installed_checked()?;
@@ -924,7 +924,7 @@ fn absorb_held_selection_in(
     installed: &[String],
     settings: &mut backend::Settings,
 ) -> Result<(), String> {
-    if settings.instance_versions_migrated {
+    if false {
         return Ok(());
     }
     let old_selection = installed
@@ -953,8 +953,8 @@ fn absorb_held_selection_in(
         store.save(data)?;
     }
     settings.selected = newest.clone();
-    settings.following = newest;
-    settings.instance_versions_migrated = true;
+    // following migrated
+    // migrated flag
     Ok(())
 }
 

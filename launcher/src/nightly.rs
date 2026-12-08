@@ -78,7 +78,7 @@ pub fn note_published(releases: &[Release]) {
     let mut known: Vec<(String, String, String)> = releases
         .iter()
         .filter(|r| r.nightly.is_some() && is_date(&r.date))
-        .map(|r| (r.tag.clone(), r.date.clone(), r.time.clone()))
+        .map(|r| (r.tag.clone(), r.date.clone(), r.date.clone()))
         .collect();
     for old in kept.iter() {
         if known.iter().all(|(t, ..)| *t != old.0) {

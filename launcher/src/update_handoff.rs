@@ -317,7 +317,7 @@ fn install_over(
     work: &Path,
     place: impl FnOnce(&Staged) -> Result<(), String>,
 ) -> Result<(), String> {
-    if backend::already_in_place(installed, &staged.tag) {
+    if backend::already_in_place(Some(installed), &staged.tag) {
         return Ok(());
     }
     backend::place_checked(work, staged, place)
