@@ -286,10 +286,10 @@ impl Entry {
                 .and_then(|name| name.to_str())
                 .ok_or_else(|| Error::Unsafe(self.path.clone()))?;
             let lock =
-                instances::lock_store(&backend::data_dir()).map_err(std::io::Error::other)?;
-            let installed = backend::installed_checked().map_err(std::io::Error::other)?;
+                instances::lock_store(&backend::data_dir()).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+            let installed = backend::installed_checked().map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
             if let Some(instance) =
-                instances::version_user(&installed, tag).map_err(std::io::Error::other)?
+                instances::version_user(&installed, tag).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?
             {
                 return Err(Error::InstanceVersion(instance));
             }
