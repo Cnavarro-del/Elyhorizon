@@ -5246,7 +5246,8 @@ pub enum NotReady {
     Reinstall(String),
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]`npub struct Staged {
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Staged {
     pub payload: std::path::PathBuf,
     pub tag: String,
     pub sha256: String,
