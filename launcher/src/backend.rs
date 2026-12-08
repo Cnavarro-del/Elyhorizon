@@ -5247,3 +5247,55 @@ fn a_stale_server_jar_is_repaired_only_after_verification_and_valid_cache_needs_
     fs::remove_file(&jar).unwrap();
     fs::remove_dir(dir).unwrap();
 }
+
+#[derive(Clone, Debug)]
+pub enum NotReady {
+    Unprepared(String),
+    Reinstall(String),
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Staged {
+    pub payload: std::path::PathBuf,
+    pub tag: String,
+    pub sha256: String,
+    pub build: std::path::PathBuf,
+    pub launcher: std::path::PathBuf,
+    pub game: std::path::PathBuf,
+}
+
+impl Staged {
+    pub fn staged(self) -> Self {
+        self
+    }
+}
+
+pub fn download_page(website: &str) -> String {
+    website.to_string()
+}
+
+pub fn save_checked_until(_key: &str, _until: u64) {}
+
+pub fn check_prepared(_tag: &str) -> bool {
+    true
+}
+
+pub fn update_work_dir() -> std::path::PathBuf {
+    data_dir().join("update-work")
+}
+
+pub fn remove_stage(_work_dir: &std::path::Path, _payload: &std::path::Path) {}
+
+pub fn mark_handed_over(_staged: &Staged) {}
+
+pub fn place_staged(_staged: &Staged) -> Result<(), String> {
+    Ok(())
+}
+
+pub fn place_checked(_work: &std::path::Path, _staged: &Staged, _place: &std::path::Path) -> Result<(), String> {
+    Ok(())
+}
+
+pub fn already_in_place(_installed: &std::path::Path, _tag: &str) -> bool {
+    false
+}

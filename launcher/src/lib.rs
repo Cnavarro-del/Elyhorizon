@@ -82,3 +82,4 @@ pub mod bug_report;
 
 #[cfg(test)]
 mod test_support;
+pub mod skins;
